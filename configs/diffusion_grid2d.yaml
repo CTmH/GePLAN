@@ -1,0 +1,58 @@
+# Diffusion model on 2D grid maps — rasterized path generation
+
+rng_seed: 42
+experiment_name: "diffusion_grid2d"
+output_dir: "outputs/diffusion_grid2d"
+
+data:
+  type: "synthetic"
+  params:
+    num_samples: 20000
+    grid_size: [64, 64]
+    obstacle_density: 0.2
+
+model:
+  type: "diffusion"
+  params:
+    num_steps: 1000
+    schedule: "cosine"
+    prediction_type: "epsilon"
+
+network:
+  type: "unet2d"
+  params:
+    channels: [64, 128, 256]
+    num_res_blocks: 2
+    attention_resolutions: [16, 8]
+    time_embed_dim: 128
+
+training:
+  trainer: "default"
+  optimizer: "adamw"
+  lr: 1.0e-3
+  weight_decay: 0.01
+  warmup_steps: 1000
+  total_steps: 100000
+  batch_size: 64
+  eval_every: 5000
+  save_every: 10000
+  log_every: 100
+  grad_clip: 1.0
+  ema_decay: 0.9999
+
+sampler:
+  type: "ddim"
+  params:
+    num_steps: 50
+    eta: 0.0
+
+guidance:
+  type: "classifier_free"
+  params:
+    weight: 2.0                   # moderate CFG strength
+
+evaluation:
+  metrics: ["success_rate", "collision_free", "length_ratio", "smoothness", "diversity"]
+  num_samples: 200
+  visualize: true
+  num_visualizations: 10

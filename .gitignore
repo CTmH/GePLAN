@@ -216,3 +216,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Draft experiments / scratch work
+draft/
+
+# Dataset
+dataset/

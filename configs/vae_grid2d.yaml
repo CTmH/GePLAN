@@ -1,0 +1,54 @@
+# VAE on 2D grid maps — rasterized path generation
+
+rng_seed: 42
+experiment_name: "vae_grid2d"
+output_dir: "outputs/vae_grid2d"
+
+data:
+  type: "synthetic"
+  params:
+    num_samples: 10000
+    grid_size: [64, 64]
+    obstacle_density: 0.15
+
+model:
+  type: "vae"
+  params:
+    latent_dim: 128
+    beta: 1.0                      # β-VAE
+    reconstruction_type: "bce"     # binary cross-entropy for rasterized
+
+network:
+  type: "unet2d"
+  params:
+    channels: [32, 64, 128]
+    num_res_blocks: 2
+    attention_resolutions: [16]
+    time_embed_dim: 64             # unused for VAE but kept for uniformity
+
+training:
+  trainer: "default"
+  optimizer: "adamw"
+  lr: 2.0e-4
+  weight_decay: 0.0
+  warmup_steps: 500
+  total_steps: 50000
+  batch_size: 128
+  eval_every: 5000
+  save_every: 5000
+  log_every: 100
+  grad_clip: 1.0
+  ema_decay: null                  # VAE typically without EMA
+
+sampler:
+  type: "ddpm"                     # not used for VAE, but required by schema
+  params:
+    num_steps: 1
+
+guidance: null                     # VAE does not use guidance
+
+evaluation:
+  metrics: ["success_rate", "collision_free", "smoothness"]
+  num_samples: 200
+  visualize: true
+  num_visualizations: 10

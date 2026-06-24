@@ -1,0 +1,55 @@
+# Waypoint-sequence path generation with Flow Matching + Transformer
+
+rng_seed: 42
+experiment_name: "flow_matching_waypoints"
+output_dir: "outputs/fm_waypoints"
+
+data:
+  type: "synthetic"
+  params:
+    num_samples: 20000
+    grid_size: [64, 64]
+    obstacle_density: 0.2
+    n_waypoints: 50                # fixed-sequence length for transformer
+
+model:
+  type: "flow_matching"
+  params:
+    sigma_min: 0.01
+    num_sample_steps: 50
+
+network:
+  type: "transformer"
+  params:
+    d_model: 256
+    n_heads: 8
+    n_layers: 6
+    d_ff: 1024
+    max_waypoints: 200
+
+training:
+  trainer: "default"
+  optimizer: "adamw"
+  lr: 5.0e-4
+  weight_decay: 0.01
+  warmup_steps: 2000
+  total_steps: 100000
+  batch_size: 64
+  eval_every: 5000
+  save_every: 10000
+  log_every: 100
+  grad_clip: 1.0
+  ema_decay: 0.9999
+
+sampler:
+  type: "flow_ode"
+  params:
+    num_steps: 50
+
+guidance: null                     # inherent in waypoint space via endpoint token
+
+evaluation:
+  metrics: ["success_rate", "collision_free", "length_ratio", "smoothness"]
+  num_samples: 200
+  visualize: true
+  num_visualizations: 10

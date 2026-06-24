@@ -1,0 +1,101 @@
+# CFM Path-Region Generation (online synthetic dataset)
+# GePLAN experiment configuration
+
+rng_seed: 42
+experiment_name: "cfm_path_region"
+output_dir: "outputs/cfm_path_region"
+
+# ----------------------------------------------------------------------- #
+#  Data — online synthetic path-region dataset                             #
+# ----------------------------------------------------------------------- #
+data:
+  type: "synthetic_path_region"
+  params:
+    num_samples: 10000
+    grid_size: [64, 64]
+    obstacle_density: 0.2
+    dilation_radius: 4            # pixels — A* path → region band
+    render_markers: true          # draw red/blue start/goal circles
+
+# ----------------------------------------------------------------------- #
+#  Model — Conditional Flow Matching                                       #
+# ----------------------------------------------------------------------- #
+model:
+  type: "flow_matching"
+  params:
+    sigma_min: 1.0e-4
+    biased_initialization: 0.0
+    use_spatially_masked_flow: true
+    use_weight_annealing: true
+    weight_obs_initial: 1.0
+    weight_obs_target: 50.0
+    weight_anneal_end_progress: 0.8
+    condition_injection: "mff_mca"    # "mff_mca" | "concat"
+    num_train_timesteps: 1000
+
+# ----------------------------------------------------------------------- #
+#  Network — UNet2D with MFF/MCA injection                                 #
+# ----------------------------------------------------------------------- #
+network:
+  type: "unet2d"
+  params:
+    channels: [64, 128, 256]
+    num_res_blocks: 2
+    attention_resolutions: [8, 4]
+    time_embed_dim: 128
+    dropout: 0.0
+    channel_mult: [1, 2, 3, 4]
+    in_channels: 1
+    out_channels: 1
+    condition_injection: "mff_mca"
+    rrdb_mc: 64
+    rrdb_gc: 32
+
+# ----------------------------------------------------------------------- #
+#  Training                                                                 #
+# ----------------------------------------------------------------------- #
+training:
+  trainer: "default"
+  optimizer: "adamw"
+  lr: 1.0e-4
+  weight_decay: 0.0
+  warmup_steps: 1000
+  total_steps: 200000
+  batch_size: 16
+  eval_every: 2000
+  save_every: 5000
+  log_every: 100
+  grad_clip: 1.0
+  ema_decay: 0.9999
+
+# ----------------------------------------------------------------------- #
+#  Sampler — ODE integration (diffrax preferred)                          #
+# ----------------------------------------------------------------------- #
+sampler:
+  type: "flow_ode"
+  params:
+    num_steps: 20
+    method: "euler"
+    use_diffrax: true
+    atol: 1.0e-4
+    rtol: 1.0e-4
+    apply_spatial_mask: true
+    apply_post_filter: true
+    post_filter_threshold: 0.176
+    biased_initialization: 0.0
+    num_train_timesteps: 1000
+
+# ----------------------------------------------------------------------- #
+#  Guidance (disabled for CFM)                                             #
+# ----------------------------------------------------------------------- #
+guidance:
+  enabled: false
+
+# ----------------------------------------------------------------------- #
+#  Evaluation                                                              #
+# ----------------------------------------------------------------------- #
+evaluation:
+  metrics: ["f1_score", "collision_rate", "success_rate"]
+  num_samples: 100
+  visualize: true
+  num_visualizations: 8

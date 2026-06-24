@@ -1,0 +1,92 @@
+# GePLAN default experiment configuration
+# This file demonstrates the full configuration schema.
+# Each model-specific config (vae_grid2d.yaml, etc.) overrides sections below.
+
+rng_seed: 42
+experiment_name: "default"
+output_dir: "outputs"
+
+# ----------------------------------------------------------------------- #
+#  Data                                                                     #
+# ----------------------------------------------------------------------- #
+data:
+  type: "synthetic"               # or "from_disk"
+  params:
+    num_samples: 10000
+    grid_size: [64, 64]            # [H, W]
+    obstacle_density: 0.2
+    planner: "astar"               # ground-truth planner for synthetic data
+
+# ----------------------------------------------------------------------- #
+#  Model (generative backbone)                                             #
+# ----------------------------------------------------------------------- #
+model:
+  type: "diffusion"                # "vae" | "diffusion" | "flow_matching"
+  params:
+    num_steps: 1000
+    schedule: "cosine"             # "cosine" | "linear"
+    prediction_type: "epsilon"     # "epsilon" | "v" | "x0"
+
+# ----------------------------------------------------------------------- #
+#  Network (architecture)                                                   #
+# ----------------------------------------------------------------------- #
+network:
+  type: "unet2d"                   # "unet2d" | "unet3d" | "mlp" | "transformer"
+  params:
+    channels: [64, 128, 256]
+    num_res_blocks: 2
+    attention_resolutions: [16, 8]
+    time_embed_dim: 128
+
+# ----------------------------------------------------------------------- #
+#  Training                                                                 #
+# ----------------------------------------------------------------------- #
+training:
+  trainer: "default"
+  optimizer: "adamw"
+  lr: 1.0e-3
+  weight_decay: 0.01
+  warmup_steps: 1000
+  total_steps: 100000
+  batch_size: 64
+  eval_every: 5000
+  save_every: 10000
+  log_every: 100
+  grad_clip: 1.0
+  ema_decay: 0.9999                # null = no EMA
+
+# ----------------------------------------------------------------------- #
+#  Sampler (inference)                                                     #
+# ----------------------------------------------------------------------- #
+sampler:
+  type: "ddim"                    # "ddpm" | "ddim" | "flow_ode"
+  params:
+    num_steps: 50                  # fewer than training for DDIM
+    eta: 0.0                        # 0 = deterministic DDIM
+
+# ----------------------------------------------------------------------- #
+#  Guidance                                                                 #
+# ----------------------------------------------------------------------- #
+guidance:
+  type: "classifier_free"          # "classifier_free" | "constraint" | "composite" | null
+  params:
+    weight: 1.0                    # CFG scale
+    # For constraint guidance:
+    # constraint: "composite"
+    # constraints: ["endpoints", "collision", "smoothness"]
+    # weights: [1.0, 5.0, 0.1]
+    # scale: 10.0
+    # schedule: "linear_decay"
+
+# ----------------------------------------------------------------------- #
+#  Evaluation                                                               #
+# ----------------------------------------------------------------------- #
+evaluation:
+  metrics:
+    - "success_rate"
+    - "collision_free"
+    - "length_ratio"
+    - "smoothness"
+  num_samples: 100
+  visualize: true
+  num_visualizations: 10
